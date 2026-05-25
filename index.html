@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="思帆彩票选号分析H5，支持开奖查询、历史数据查询、冷热号、遗漏值和概率权重选号分析。"
+    />
+    <meta name="theme-color" content="#eef5fb" />
+    <title>思帆彩票选号分析H5</title>
+    <link rel="stylesheet" href="./styles.css?v=tech2" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">思</span>
+          <div>
+            <p class="eyebrow">Sifan Lottery Analytics</p>
+            <h1>思帆彩票选号分析H5</h1>
+          </div>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换黑夜模式">黑夜</button>
+      </header>
+
+      <main class="workspace">
+        <section class="panel hero-panel" aria-label="快速选号">
+          <div class="quick-config">
+            <div class="section-heading hero-heading">
+              <div>
+                <p class="eyebrow">Quick Pick</p>
+                <h2>快速选号</h2>
+              </div>
+              <span class="source-pill" id="source-pill">未加载</span>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="彩种">
+              <button class="tab is-active" data-lottery="dlt" type="button">大乐透</button>
+              <button class="tab" data-lottery="ssq" type="button">双色球</button>
+              <button class="tab" data-lottery="pl5" type="button">排列五</button>
+            </div>
+
+            <div class="control-grid">
+              <label>
+                选号模型
+                <select id="model-type">
+                  <option value="balanced" selected>均衡模型</option>
+                  <option value="hot">热号倾向</option>
+                  <option value="cold">冷号倾向</option>
+                  <option value="omission">遗漏补位</option>
+                  <option value="random">纯随机</option>
+                </select>
+              </label>
+              <label>
+                生成注数
+                <input id="pick-count" type="number" min="1" max="12" value="5" />
+              </label>
+            </div>
+
+            <button class="primary-button main-pick-button" id="generate-picks" type="button">生成选号</button>
+          </div>
+
+          <div class="result-stage">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Selection</p>
+                <h2>选号结果</h2>
+              </div>
+              <button class="ghost-button small" id="copy-picks" type="button">复制</button>
+            </div>
+            <div id="pick-list" class="pick-list empty-state">点击“生成选号”后显示。</div>
+          </div>
+
+          <div class="advanced-strip">
+            <details class="advanced-options">
+              <summary>高级分析设置</summary>
+              <div class="control-grid advanced-grid">
+              <label>
+                分析窗口
+                <select id="window-size">
+                  <option value="30">近 30 期</option>
+                  <option value="50" selected>近 50 期</option>
+                  <option value="100">近 100 期</option>
+                  <option value="0">全部数据</option>
+                </select>
+              </label>
+              <label>
+                查询期数
+                <input id="period-count" type="number" min="10" max="300" step="10" value="80" />
+              </label>
+              </div>
+
+              <div class="range-group" id="weight-panel">
+                <label>
+                  热度权重
+                  <input id="hot-weight" type="range" min="0" max="100" value="45" />
+                </label>
+                <label>
+                  遗漏权重
+                  <input id="miss-weight" type="range" min="0" max="100" value="35" />
+                </label>
+                <label>
+                  随机扰动
+                  <input id="noise-weight" type="range" min="0" max="100" value="20" />
+                </label>
+              </div>
+            </details>
+
+            <div class="button-row support-actions">
+              <button class="secondary-button" id="fetch-latest" type="button">查询开奖</button>
+              <button class="secondary-button" id="load-demo" type="button">载入示例</button>
+            </div>
+
+            <p class="notice" id="status-line">等待加载数据。</p>
+          </div>
+        </section>
+
+        <section class="panel latest-panel" aria-label="最新开奖">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Latest</p>
+              <h2>最新开奖</h2>
+            </div>
+            <span class="metric">最新</span>
+          </div>
+          <div id="latest-draw" class="draw-card empty-state">暂无数据</div>
+        </section>
+
+        <section class="panel chart-panel" aria-label="冷热分析">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Frequency</p>
+              <h2>冷热号</h2>
+            </div>
+            <span class="metric" id="history-count">0 期</span>
+          </div>
+          <canvas id="frequency-chart" width="900" height="360" aria-label="号码频率图"></canvas>
+        </section>
+
+        <section class="panel miss-panel" aria-label="遗漏分析">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Omission</p>
+              <h2>遗漏值</h2>
+            </div>
+            <span class="metric" id="max-miss">最大遗漏 -</span>
+          </div>
+          <div id="omission-grid" class="number-grid empty-state">暂无数据</div>
+        </section>
+
+        <section class="panel stats-panel" aria-label="统计摘要">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Summary</p>
+              <h2>统计摘要</h2>
+            </div>
+          </div>
+          <div class="stat-grid" id="stats-grid"></div>
+        </section>
+
+        <section class="panel history-panel" aria-label="历史开奖">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">History</p>
+              <h2>历史开奖查询</h2>
+            </div>
+            <input id="history-search" type="search" placeholder="期号或日期" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="history-head"></thead>
+              <tbody id="history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel source-panel" aria-label="数据源设置">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Source</p>
+              <h2>数据源设置</h2>
+            </div>
+          </div>
+          <div class="source-actionbar">
+            <button class="secondary-button" id="fetch-history" type="button">拉取历史</button>
+            <button class="ghost-button" id="export-data" type="button">导出数据</button>
+            <label class="file-button" for="import-file">导入 JSON</label>
+            <input id="import-file" type="file" accept="application/json,.json" hidden />
+          </div>
+          <div class="source-form">
+            <label>
+              当前接口
+              <textarea id="source-url" rows="3" spellcheck="false"></textarea>
+            </label>
+            <label>
+              CORS 代理前缀
+              <input id="proxy-prefix" type="url" placeholder="例如 https://你的-worker.workers.dev/?" />
+            </label>
+          </div>
+          <p class="help-text">
+            静态 HTTPS 页面不能绕过目标网站的 CORS 策略。若官方接口被浏览器拦截，可部署一个只转发白名单接口的
+            Cloudflare Worker、服务器函数或自有 API，再把代理前缀填在这里。
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>
