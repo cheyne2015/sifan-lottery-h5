@@ -460,18 +460,69 @@ function buildPicks() {
   const { groupStats } = analyze();
   const pickCount = clampNumber(Number(el.pickCount.value), 1, 12, 5);
   const result = [];
+  const model = el.modelType.value;
 
   for (let i = 0; i < pickCount; i += 1) {
-    const pick = {};
-    for (const group of rule.groups) {
-      const stats = groupStats[group.key];
-      pick[group.key] = chooseNumbers(stats.entries, group, i).sort((a, b) => a - b);
-      if (!group.unique) pick[group.key] = chooseNumbers(stats.entries, group, i);
+    let bestPick = null;
+    let bestScore = Infinity;
+    const attempts = model === "random" ? 1 : 28;
+
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const pick = {};
+      for (const group of rule.groups) {
+        const stats = groupStats[group.key];
+        const serial = i * 97 + attempt * 13;
+        pick[group.key] = chooseNumbers(stats.entries, group, serial).sort((a, b) => a - b);
+        if (!group.unique) pick[group.key] = chooseNumbers(stats.entries, group, serial);
+      }
+
+      const score = scorePickDiversity(pick, result, rule, model);
+      if (score < bestScore) {
+        bestPick = pick;
+        bestScore = score;
+      }
     }
-    result.push(pick);
+
+    result.push(bestPick);
   }
 
   return result;
+}
+
+function scorePickDiversity(pick, existingPicks, rule, model) {
+  if (model === "random") return 0;
+  let score = 0;
+
+  for (const group of rule.groups) {
+    const values = pick[group.key] || [];
+    const midpoint = (group.min + group.max) / 2;
+    const oddCount = values.filter((num) => num % 2 === 1).length;
+    const highCount = values.filter((num) => num > midpoint).length;
+    const targetBalance = group.count / 2;
+
+    score += Math.abs(oddCount - targetBalance) * 0.75;
+    score += Math.abs(highCount - targetBalance) * 0.65;
+
+    if (group.unique) {
+      score += countConsecutivePairs(values) * 0.85;
+    } else {
+      score += countDuplicateDigits(values) * 1.25;
+      score += countAdjacentSame(values) * 0.8;
+    }
+
+    for (const previous of existingPicks) {
+      const previousValues = previous[group.key] || [];
+      if (group.unique) {
+        score += intersectionSize(values, previousValues) * 1.45;
+      } else {
+        score += samePositionCount(values, previousValues) * 1.6;
+        score += multisetOverlap(values, previousValues) * 0.55;
+      }
+    }
+  }
+
+  score += existingPicks.some((previous) => samePick(previous, pick, rule)) ? 100 : 0;
+  return score;
 }
 
 function chooseNumbers(entries, group, serial) {
@@ -533,6 +584,50 @@ function weightedOne(pool, salt) {
     if (roll <= 0) return item.num;
   }
   return adjusted.at(-1).num;
+}
+
+function intersectionSize(a, b) {
+  const set = new Set(b);
+  return a.filter((item) => set.has(item)).length;
+}
+
+function samePositionCount(a, b) {
+  return a.reduce((count, value, index) => count + (value === b[index] ? 1 : 0), 0);
+}
+
+function multisetOverlap(a, b) {
+  const counts = new Map();
+  b.forEach((item) => counts.set(item, (counts.get(item) || 0) + 1));
+  let total = 0;
+  for (const item of a) {
+    const count = counts.get(item) || 0;
+    if (count > 0) {
+      total += 1;
+      counts.set(item, count - 1);
+    }
+  }
+  return total;
+}
+
+function countDuplicateDigits(values) {
+  return values.length - new Set(values).size;
+}
+
+function countAdjacentSame(values) {
+  return values.reduce((count, value, index) => count + (index > 0 && value === values[index - 1] ? 1 : 0), 0);
+}
+
+function countConsecutivePairs(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.reduce((count, value, index) => count + (index > 0 && value === sorted[index - 1] + 1 ? 1 : 0), 0);
+}
+
+function samePick(a, b, rule) {
+  return rule.groups.every((group) => serializeNumbers(a[group.key] || []) === serializeNumbers(b[group.key] || []));
+}
+
+function serializeNumbers(values) {
+  return values.join(",");
 }
 
 function seededNoise(seed) {
@@ -839,7 +934,7 @@ async function copyPicks() {
 function modelLabel(value) {
   return (
     {
-      balanced: "均衡模型",
+      balanced: "分散均衡模型",
       hot: "热号倾向",
       cold: "冷号倾向",
       omission: "遗漏补位",

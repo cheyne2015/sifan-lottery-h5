@@ -624,8 +624,9 @@ input[type="range"] {
 }
 
 .pick-item {
-  grid-template-columns: minmax(82px, 0.28fr) minmax(0, 1fr);
+  grid-template-columns: 82px minmax(0, 1fr);
   align-items: center;
+  column-gap: 18px;
 }
 
 .pick-item .pick-meta {
@@ -633,10 +634,14 @@ input[type="range"] {
   align-content: center;
   justify-content: start;
   gap: 3px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .pick-item .ball-row {
   grid-column: 2;
+  transform: translateX(-8px);
 }
 
 .draw-meta,
@@ -1037,9 +1042,24 @@ tr:hover td {
   }
 
   .ball {
-    width: 34px;
-    height: 34px;
-    font-size: 13px;
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .pick-item {
+    grid-template-columns: 82px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 10px 8px;
+  }
+
+  .pick-item .pick-meta {
+    font-size: 12px;
+  }
+
+  .pick-item .ball-row {
+    gap: 4px;
+    transform: translateX(-8px);
   }
 
   .draw-meta,
