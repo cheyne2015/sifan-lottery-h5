@@ -1,0 +1,9 @@
+{
+  "name": "sifan-lottery-snapshot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cos-nodejs-sdk-v5": "^2.14.7"
+  }
+}

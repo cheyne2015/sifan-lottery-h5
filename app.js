@@ -1,5 +1,7 @@
 const STORAGE_KEY = "lottery-h5-cache-v1";
 const THEME_KEY = "lottery-h5-theme";
+const DEFAULT_PROXY_PREFIX = "https://1321487370-bde7h7um9o.ap-chengdu.tencentscf.com/?url=";
+const SNAPSHOT_URL = "./data/latest.json";
 
 const LOTTERIES = {
   dlt: {
@@ -21,6 +23,13 @@ const LOTTERIES = {
       { key: "red", label: "红球", min: 1, max: 33, count: 6, unique: true, color: "red" },
       { key: "blue", label: "蓝球", min: 1, max: 16, count: 1, unique: true, color: "blue" }
     ]
+  },
+  pl3: {
+    id: "pl3",
+    name: "排列三",
+    endpoint:
+      "https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=35&provinceId=0&pageSize={count}&isVerify=1&pageNo=1",
+    groups: [{ key: "digits", label: "号码", min: 0, max: 9, count: 3, unique: false, color: "green" }]
   },
   pl5: {
     id: "pl5",
@@ -60,7 +69,7 @@ const el = {
 
 const state = {
   lottery: "dlt",
-  data: { dlt: [], ssq: [], pl5: [] },
+  data: { dlt: [], ssq: [], pl3: [], pl5: [] },
   picks: [],
   sourceLabel: "未加载"
 };
@@ -73,7 +82,9 @@ async function init() {
   hydrateCache();
   el.sourceUrl.value = resolveEndpoint(state.lottery);
 
-  if (!state.data.dlt.length && !state.data.ssq.length && !state.data.pl5.length) {
+  const hasCachedData = hasAnyData();
+  const loadedSnapshot = await loadSnapshotData(hasCachedData);
+  if (!loadedSnapshot && !hasCachedData) {
     await loadDemoData();
   } else {
     render();
@@ -137,8 +148,8 @@ function toggleTheme() {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const isLight = theme === "light";
-  el.themeToggle.textContent = isLight ? "黑夜" : "白天";
   el.themeToggle.setAttribute("aria-label", isLight ? "切换黑夜模式" : "切换白天模式");
+  el.themeToggle.setAttribute("title", isLight ? "切换黑夜模式" : "切换白天模式");
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isLight ? "#eef5fb" : "#070a12");
 }
 
@@ -149,11 +160,12 @@ function hydrateCache() {
       state.data = {
         dlt: normalizeDrawList("dlt", cached.data.dlt || []),
         ssq: normalizeDrawList("ssq", cached.data.ssq || []),
+        pl3: normalizeDrawList("pl3", cached.data.pl3 || []),
         pl5: normalizeDrawList("pl5", cached.data.pl5 || [])
       };
       state.sourceLabel = cached.sourceLabel || "本地缓存";
     }
-    el.proxyPrefix.value = cached.proxyPrefix || "";
+    el.proxyPrefix.value = cached.proxyPrefix || DEFAULT_PROXY_PREFIX;
   } catch {
     setStatus("本地缓存读取失败，已忽略。", true);
   }
@@ -171,24 +183,49 @@ function persistCache() {
   );
 }
 
+function hasAnyData() {
+  return Boolean(state.data.dlt.length || state.data.ssq.length || state.data.pl3.length || state.data.pl5.length);
+}
+
+async function loadSnapshotData(silent = false) {
+  try {
+    if (!silent) setStatus("正在载入自动更新数据...");
+    const response = await fetch(`${SNAPSHOT_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    applyDataPayload(payload, payload.meta?.name || "自动更新数据");
+    persistCache();
+    setStatus(`已载入自动更新数据${payload.meta?.updatedAt ? `，更新时间 ${formatDateTime(payload.meta.updatedAt)}` : ""}。`);
+    return true;
+  } catch (error) {
+    if (!silent) setStatus(`自动更新数据载入失败：${error.message}。`, true);
+    return false;
+  }
+}
+
 async function loadDemoData() {
   try {
     setStatus("正在载入本地示例数据...");
     const response = await fetch("./data/sample-lottery.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
-    state.data = {
-      dlt: normalizeDrawList("dlt", payload.dlt || []),
-      ssq: normalizeDrawList("ssq", payload.ssq || []),
-      pl5: normalizeDrawList("pl5", payload.pl5 || [])
-    };
-    state.sourceLabel = payload.meta?.name || "本地示例";
+    applyDataPayload(payload, payload.meta?.name || "本地示例");
     persistCache();
     setStatus("已载入本地演示数据。真实部署时请接入官方接口、代理接口或导入真实 JSON。");
     render();
   } catch (error) {
     setStatus(`示例数据载入失败：${error.message}`, true);
   }
+}
+
+function applyDataPayload(payload, label) {
+  state.data = {
+    dlt: normalizeDrawList("dlt", payload.dlt || payload.data?.dlt || []),
+    ssq: normalizeDrawList("ssq", payload.ssq || payload.data?.ssq || []),
+    pl3: normalizeDrawList("pl3", payload.pl3 || payload.data?.pl3 || []),
+    pl5: normalizeDrawList("pl5", payload.pl5 || payload.data?.pl5 || [])
+  };
+  state.sourceLabel = label;
 }
 
 async function fetchHistory() {
@@ -199,9 +236,7 @@ async function fetchHistory() {
 
   try {
     setStatus(`正在查询 ${LOTTERIES[lottery].name} 开奖数据...`);
-    const response = await fetch(requestUrl, { cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const payload = await response.json();
+    const payload = await fetchJsonWithRetry(requestUrl);
     const rows = parseOfficialPayload(lottery, payload);
     if (!rows.length) {
       throw new Error("接口返回中没有识别到开奖列表，请检查接口或改用 JSON 导入。");
@@ -214,6 +249,33 @@ async function fetchHistory() {
   } catch (error) {
     setStatus(`在线查询失败：${error.message}。可使用 CORS 代理或导入 JSON。`, true);
   }
+}
+
+async function fetchJsonWithRetry(url, attempts = 5) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) {
+        const transient = [502, 503, 504].includes(response.status);
+        if (transient && attempt < attempts) {
+          await sleep(700 * attempt);
+          continue;
+        }
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+      if (attempt >= attempts) break;
+      await sleep(700 * attempt);
+    }
+  }
+  throw lastError;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 function withProxy(url) {
@@ -304,8 +366,13 @@ function parseOfficialRow(lottery, row, index) {
     };
   }
 
-  if (lottery === "pl5" && nums.length >= 5) {
-    return { issue: String(issue), date: String(date), digits: nums.slice(0, 5), source: "online" };
+  if ((lottery === "pl3" || lottery === "pl5") && nums.length >= LOTTERIES[lottery].groups[0].count) {
+    return {
+      issue: String(issue),
+      date: String(date),
+      digits: nums.slice(0, LOTTERIES[lottery].groups[0].count),
+      source: "online"
+    };
   }
 
   return null;
@@ -512,7 +579,7 @@ function renderLatest(draw, rule) {
       <span>${escapeHtml(rule.name)} ${escapeHtml(draw.issue)}</span>
       <span>${escapeHtml(draw.date || "-")}</span>
     </div>
-    ${rule.groups.map((group) => renderBallRow(draw[group.key], group)).join("")}
+    ${renderCombinedBallRow(draw, rule)}
   `;
 }
 
@@ -531,11 +598,25 @@ function renderPicks(rule) {
           <span>第 ${index + 1} 注</span>
           <span>${escapeHtml(modelLabel(el.modelType.value))}</span>
         </div>
-        ${rule.groups.map((group) => renderBallRow(pick[group.key], group)).join("")}
+        ${renderCombinedBallRow(pick, rule)}
       </article>
     `
     )
     .join("");
+}
+
+function renderCombinedBallRow(draw, rule) {
+  return `
+    <div class="ball-row" aria-label="${escapeHtml(rule.name)}号码">
+      ${rule.groups
+        .map((group) =>
+          (draw[group.key] || [])
+            .map((num) => `<span class="ball ${group.color}" title="${escapeHtml(group.label)}">${pad(num)}</span>`)
+            .join("")
+        )
+        .join("")}
+    </div>
+  `;
 }
 
 function renderBallRow(values, group) {
@@ -710,12 +791,7 @@ async function importData(event) {
   if (!file) return;
   try {
     const payload = JSON.parse(await file.text());
-    state.data = {
-      dlt: normalizeDrawList("dlt", payload.dlt || payload.data?.dlt || []),
-      ssq: normalizeDrawList("ssq", payload.ssq || payload.data?.ssq || []),
-      pl5: normalizeDrawList("pl5", payload.pl5 || payload.data?.pl5 || [])
-    };
-    state.sourceLabel = payload.meta?.name || "JSON 导入";
+    applyDataPayload(payload, payload.meta?.name || "JSON 导入");
     persistCache();
     setStatus("JSON 数据导入完成。");
     render();
@@ -770,6 +846,12 @@ function modelLabel(value) {
       random: "纯随机"
     }[value] || value
   );
+}
+
+function formatDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("zh-CN", { hour12: false });
 }
 
 function range(min, max) {

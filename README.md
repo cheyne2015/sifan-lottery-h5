@@ -2,7 +2,7 @@
 
 一个零构建的静态 H5 应用，可直接托管到 HTTPS 静态站点。功能包括：
 
-- 大乐透、双色球、排列五选号
+- 大乐透、双色球、排列三、排列五选号
 - 开奖与历史开奖数据查询
 - JSON 数据导入、导出和本地缓存
 - 热号、冷号、遗漏值统计
@@ -19,7 +19,12 @@
 ├── styles.css
 ├── app.js
 ├── data/
+│   ├── latest.json
 │   └── sample-lottery.json
+├── scf/
+│   ├── update-lottery-data.mjs
+│   ├── package.json
+│   └── README.md
 └── README.md
 ```
 
@@ -39,31 +44,40 @@ http://localhost:8080
 
 ## 数据格式
 
-可以导入如下 JSON：
+页面打开时会优先读取 `data/latest.json`。如果该文件不存在或读取失败，会回退到浏览器缓存或 `data/sample-lottery.json`。
+
+可以导入或由定时函数生成如下 JSON：
 
 ```json
 {
-  "meta": { "name": "我的开奖数据" },
+  "meta": { "name": "Official latest data" },
   "dlt": [
-    { "issue": "2026055", "date": "2026-05-24", "front": [8, 19, 21, 26, 33], "back": [5, 8] }
+    { "issue": "26058", "date": "2026-05-27", "front": [7, 12, 13, 18, 34], "back": [1, 5] }
   ],
   "ssq": [
-    { "issue": "2026055", "date": "2026-05-24", "red": [5, 10, 12, 20, 21, 30], "blue": [15] }
+    { "issue": "2026059", "date": "2026-05-26(二)", "red": [8, 16, 26, 28, 29, 30], "blue": [15] }
+  ],
+  "pl3": [
+    { "issue": "26137", "date": "2026-05-27", "digits": [5, 4, 4] }
   ],
   "pl5": [
-    { "issue": "2026135", "date": "2026-05-24", "digits": [4, 1, 9, 6, 1] }
+    { "issue": "26137", "date": "2026-05-27", "digits": [5, 4, 4, 3, 6] }
   ]
 }
 ```
+
+## 自动更新数据
+
+推荐使用 `scf/update-lottery-data.mjs` 部署腾讯云 SCF 定时函数，每天自动抓取官方数据并写入 COS 的 `data/latest.json`。部署细节见 `scf/README.md`。
 
 ## 在线开奖接口
 
 页面内置了常见官方接口适配器：
 
-- 大乐透、排列五：体育彩票开奖接口
+- 大乐透、排列三、排列五：体育彩票开奖接口
 - 双色球：中国福利彩票开奖接口
 
-这些接口是否能在浏览器中直接访问，取决于目标站点当时的 CORS、反爬和 HTTPS 策略。若部署后查询失败，建议增加一个只允许白名单 URL 的代理服务，例如 Cloudflare Worker、服务器函数或自有 API，再把代理前缀填到页面的“CORS 代理前缀”。
+这些接口是否能在浏览器中直接访问，取决于目标站点当时的 CORS、反爬和 HTTPS 策略。若部署后查询失败，建议使用白名单代理、定时函数快照或手动导入 JSON。
 
 代理支持两种形式：
 
@@ -82,8 +96,9 @@ https://example.com/proxy?url=
 index.html
 styles.css
 app.js
+data/latest.json
 data/sample-lottery.json
 README.md
 ```
 
-适合的平台包括 Gitee Pages、GitHub Pages、Cloudflare Pages、Netlify、Vercel 静态部署等。若平台要求入口目录，选择仓库根目录或包含这些文件的目录。
+如果使用腾讯云 COS，把 `cos-upload` 目录中的文件上传到存储桶根目录。

@@ -9,19 +9,23 @@
     />
     <meta name="theme-color" content="#eef5fb" />
     <title>思帆彩票选号分析H5</title>
-    <link rel="stylesheet" href="./styles.css?v=tech2" />
+    <link rel="stylesheet" href="./styles.css?v=tech3" />
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">思</span>
+          <span class="brand-mark" aria-hidden="true">
+            <img src="./assets/lottery-logo.png" alt="" />
+          </span>
           <div>
             <p class="eyebrow">Sifan Lottery Analytics</p>
             <h1>思帆彩票选号分析H5</h1>
           </div>
         </div>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换黑夜模式">黑夜</button>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换黑夜模式">
+          <span class="theme-icon" aria-hidden="true"></span>
+        </button>
       </header>
 
       <main class="workspace">
@@ -38,6 +42,7 @@
             <div class="tabs" role="tablist" aria-label="彩种">
               <button class="tab is-active" data-lottery="dlt" type="button">大乐透</button>
               <button class="tab" data-lottery="ssq" type="button">双色球</button>
+              <button class="tab" data-lottery="pl3" type="button">排列三</button>
               <button class="tab" data-lottery="pl5" type="button">排列五</button>
             </div>
 
@@ -195,7 +200,11 @@
             </label>
             <label>
               CORS 代理前缀
-              <input id="proxy-prefix" type="url" placeholder="例如 https://你的-worker.workers.dev/?" />
+              <input
+                id="proxy-prefix"
+                type="url"
+                placeholder="https://1321487370-bde7h7um9o.ap-chengdu.tencentscf.com/?url="
+              />
             </label>
           </div>
           <p class="help-text">
@@ -206,6 +215,6 @@
       </main>
     </div>
 
-    <script src="./app.js" type="module"></script>
+    <script src="./app.js?v=tech3" type="module"></script>
   </body>
 </html>

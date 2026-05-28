@@ -115,10 +115,15 @@ button,
 
 .theme-toggle {
   flex: 0 0 auto;
-  min-width: 74px;
-  min-height: 38px;
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
   border: 1px solid rgba(35, 201, 255, 0.28);
-  border-radius: 999px;
+  border-radius: 50%;
   color: #d9f5ff;
   background: rgba(35, 201, 255, 0.1);
   box-shadow: var(--glow-blue);
@@ -129,6 +134,35 @@ button,
   color: #0f3556;
   border-color: rgba(17, 121, 200, 0.24);
   background: rgba(255, 255, 255, 0.88);
+}
+
+.theme-icon {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+:root[data-theme="light"] .theme-icon {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px rgba(242, 184, 75, 0.18), 0 0 16px rgba(242, 184, 75, 0.34);
+}
+
+:root[data-theme="light"] .theme-icon::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  background:
+    linear-gradient(var(--gold), var(--gold)) center top / 2px 5px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) center bottom / 2px 5px no-repeat,
+    linear-gradient(90deg, var(--gold), var(--gold)) left center / 5px 2px no-repeat,
+    linear-gradient(90deg, var(--gold), var(--gold)) right center / 5px 2px no-repeat;
+}
+
+:root:not([data-theme="light"]) .theme-icon {
+  background: transparent;
+  box-shadow: inset -5px -2px 0 1px #d9f5ff, 0 0 16px rgba(35, 201, 255, 0.28);
 }
 
 .brand {
@@ -143,18 +177,26 @@ button,
 }
 
 .brand-mark {
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 14px;
-  color: #fff;
-  background: linear-gradient(135deg, #ff3156, #c71235 58%, #23c9ff);
-  box-shadow: var(--glow-red);
-  font-size: 22px;
-  font-weight: 900;
+  width: 52px;
+  height: 52px;
+  padding: 3px;
+  border: 1px solid rgba(35, 201, 255, 0.26);
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(35, 201, 255, 0.12)),
+    rgba(255, 255, 255, 0.06);
+  box-shadow: 0 16px 34px rgba(255, 49, 86, 0.22), 0 0 24px rgba(35, 201, 255, 0.18);
+  overflow: hidden;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  object-fit: cover;
 }
 
 .topbar h1 {
@@ -266,8 +308,8 @@ button,
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
   padding: 4px;
   margin-bottom: 16px;
   border: 1px solid var(--line);
@@ -281,10 +323,13 @@ button,
   width: 100%;
   min-width: 0;
   min-height: 44px;
+  padding: 0 6px;
   color: var(--muted);
   background: transparent;
   border-radius: 6px;
+  font-size: 15px;
   font-weight: 900;
+  white-space: nowrap;
 }
 
 .tab.is-active {
@@ -573,6 +618,27 @@ input[type="range"] {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
+.pick-item .ball-row,
+.draw-card .ball-row {
+  min-width: 0;
+}
+
+.pick-item {
+  grid-template-columns: minmax(82px, 0.28fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.pick-item .pick-meta {
+  display: grid;
+  align-content: center;
+  justify-content: start;
+  gap: 3px;
+}
+
+.pick-item .ball-row {
+  grid-column: 2;
+}
+
 .draw-meta,
 .pick-meta {
   display: flex;
@@ -587,13 +653,18 @@ input[type="range"] {
 
 .ball-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ball {
   display: inline-grid;
   place-items: center;
+  flex: 0 0 auto;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -830,10 +901,10 @@ tr:hover td {
   }
 
   .brand-mark {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     border-radius: 11px;
-    font-size: 20px;
+    padding: 2px;
   }
 
   .workspace {
@@ -930,15 +1001,15 @@ tr:hover td {
   }
 
   .tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     margin-bottom: 12px;
   }
 
   .tab {
     min-height: 38px;
-    padding: 0 4px;
-    font-size: 13px;
+    padding: 0 2px;
+    font-size: 12px;
   }
 
   .stat-grid,
@@ -966,14 +1037,14 @@ tr:hover td {
   }
 
   .ball {
-    width: 35px;
-    height: 35px;
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
   }
 
   .draw-meta,
   .pick-meta {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: center;
   }
 
   .section-heading {
