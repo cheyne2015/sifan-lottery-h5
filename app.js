@@ -1,6 +1,7 @@
 const STORAGE_KEY = "lottery-h5-cache-v1";
 const THEME_KEY = "lottery-h5-theme";
-const DEFAULT_PROXY_PREFIX = "https://1321487370-bde7h7um9o.ap-chengdu.tencentscf.com/?url=";
+// 如需绕过 CORS，在此填写你的代理前缀，例如 "https://your-proxy.example.com/?url="
+const DEFAULT_PROXY_PREFIX = "";
 const SNAPSHOT_URL = "./data/latest.json";
 
 const LOTTERIES = {

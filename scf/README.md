@@ -35,12 +35,12 @@ index.main_handler
 ```text
 SECRET_ID=你的腾讯云 SecretId
 SECRET_KEY=你的腾讯云 SecretKey
-BUCKET=h5-1321487370
-REGION=ap-hongkong
+BUCKET=your-bucket-name
+REGION=your-region
 PAGE_SIZE=120
 ```
 
-`BUCKET` 要用 COS 控制台里的完整 Bucket 名，通常是 `桶名-APPID`。你的 COS 静态站域名是 `h5-1321487370.cos-website.ap-hongkong.myqcloud.com`，所以通常填 `h5-1321487370`。
+`BUCKET` 要用 COS 控制台里的完整 Bucket 名，通常是 `桶名-APPID`，例如 `your-bucket-1234567890`。
 
 ## 依赖
 
@@ -77,7 +77,7 @@ npm install
 然后访问：
 
 ```text
-https://h5.0cy.top/data/latest.json
+https://your-domain.com/data/latest.json
 ```
 
 能看到 JSON 就说明 H5 会自动读取最新快照。
